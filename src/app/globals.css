@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   AV Collectr — "fichário de colecionador à noite"
+   Tokens de cor e tipografia. Use as classes do Tailwind geradas daqui:
+   bg-ink, bg-surface, border-line, text-fg, text-muted, bg-amber...
+   ------------------------------------------------------------------ */
+@theme {
+  --color-ink: #0f1220;
+  --color-ink-deep: #0a0c17;
+  --color-surface: #181c2e;
+  --color-surface-2: #1f2440;
+  --color-line: #2a3050;
+  --color-paper: #f3eee4;
+  --color-paper-ink: #1a1a22;
+  --color-fg: #eceaf2;
+  --color-muted: #9aa0b8;
+  --color-amber: #f5b83d;
+  --color-amber-deep: #c98d17;
+  --color-vermilion: #e5533d;
+  --color-ok: #4cc38a;
+  --color-sold: #6b7190;
+  --color-holo-1: #7fe3d3;
+  --color-holo-2: #b9a6ff;
+  --color-holo-3: #ffd38a;
+  --color-holo-4: #ff9ec1;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-stamp: 6px;
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--color-amber);
+  color: var(--color-paper-ink);
+}
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 3px;
+}
+
+/* ---------- Utilitários de identidade ----------------------------- */
+@utility font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+@utility tag-mono {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@utility dot-grid {
+  background-image: radial-gradient(rgb(154 160 184 / 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@utility holo-text {
+  background: linear-gradient(100deg, var(--color-holo-1), var(--color-holo-2) 35%, var(--color-holo-3) 65%, var(--color-holo-4));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Botão "carimbo": sombra sólida deslocada que afunda no clique. */
+@utility btn-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: var(--radius-stamp);
+  border: 1.5px solid var(--color-paper-ink);
+  background: var(--color-amber);
+  color: var(--color-paper-ink);
+  font-weight: 700;
+  padding: 0.8rem 1.25rem;
+  box-shadow: 4px 4px 0 0 var(--color-vermilion);
+  transition: transform 150ms var(--ease-snap), box-shadow 150ms var(--ease-snap);
+  &:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 6px 6px 0 0 var(--color-vermilion);
+  }
+  &:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 0 var(--color-vermilion);
+  }
+}
+@utility btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: var(--radius-stamp);
+  border: 1.5px solid var(--color-line);
+  color: var(--color-fg);
+  font-weight: 600;
+  padding: 0.8rem 1.25rem;
+  transition: border-color 150ms, background-color 150ms;
+  &:hover {
+    border-color: var(--color-fg);
+    background: rgb(236 234 242 / 0.04);
+  }
+}
+
+/* ---------- Carta ------------------------------------------------- */
+/* Proporção real 63:88, cantos ~4.5% da largura. */
+.card-frame {
+  aspect-ratio: 63 / 88;
+  border-radius: 4.5% / 3.2%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Moldura vazia com o padrão próprio da loja (nunca o verso oficial). */
+.card-empty {
+  background:
+    radial-gradient(circle at 50% 46%, rgb(245 184 61 / 0.10), transparent 55%),
+    repeating-linear-gradient(45deg, transparent 0 9px, rgb(42 48 80 / 0.55) 9px 10px),
+    repeating-linear-gradient(-45deg, transparent 0 9px, rgb(42 48 80 / 0.35) 9px 10px),
+    var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.card-empty::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 1px solid rgb(154 160 184 / 0.28);
+  border-radius: 3%;
+}
+
+/* Brilho holográfico que acompanha o mouse (variáveis vêm do CardTilt). */
+.holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.35), transparent 45%),
+    conic-gradient(from var(--angle, 120deg) at var(--mx, 50%) var(--my, 50%),
+      var(--color-holo-1), var(--color-holo-2), var(--color-holo-3), var(--color-holo-4), var(--color-holo-1));
+  transition: opacity 250ms;
+  z-index: 2;
+}
+.tilt:hover .holo {
+  opacity: 0.32;
+}
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 200ms var(--ease-snap);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Bolso de plástico do fichário */
+.pocket {
+  position: relative;
+  border-radius: 6px;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 40%), rgb(10 12 23 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(154 160 184 / 0.16), inset 0 -10px 18px rgb(0 0 0 / 0.25);
+}
+.pocket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.07) 42%, transparent 50%);
+}
+
+/* Halo holográfico difuso atrás do fichário */
+.holo-halo {
+  background: conic-gradient(from 200deg, var(--color-holo-1), var(--color-holo-2), var(--color-holo-3), var(--color-holo-4), var(--color-holo-1));
+  filter: blur(70px);
+  opacity: 0.22;
+  animation: halo-spin 24s linear infinite;
+}
+@keyframes halo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Leque: cartas que se abrem no hover */
+.fan > * {
+  transition: transform 300ms var(--ease-snap);
+}
+.fan:hover > :nth-child(1) {
+  transform: translateX(-38%) rotate(-14deg) translateY(4%);
+}
+.fan:hover > :nth-child(3) {
+  transform: translateX(38%) rotate(14deg) translateY(4%);
+}
+.fan:hover > :nth-child(2) {
+  transform: translateY(-6%);
+}
+
+/* Faixa rolante */
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Perfuração das fichas de papel */
+.perforated {
+  background-image: radial-gradient(circle, var(--color-paper) 4px, transparent 4.5px);
+  background-size: 18px 12px;
+  background-repeat: repeat-x;
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .faq-plus {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tilt {
+    transform: none !important;
+  }
+}
