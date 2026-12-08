@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="h" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7FE3D3"/><stop offset=".4" stop-color="#B9A6FF"/>
+      <stop offset=".7" stop-color="#FFD38A"/><stop offset="1" stop-color="#FF9EC1"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="4" width="40" height="56" rx="4" fill="#0F1220" stroke="url(#h)" stroke-width="3" transform="rotate(-8 32 32)"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" fill="#F5B83D" transform="rotate(-8 32 32)">AV</text>
+</svg>
