@@ -1,11 +1,18 @@
 import Link from "next/link";
-import { AdminHeader, NextStage } from "@/components/admin/ui";
+import { PurchaseForm } from "@/components/admin/purchase-form";
+import { AdminHeader } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/admin/auth";
+import { listCardOptions, listSets, listSuppliers } from "@/lib/admin/lookups";
+import { createPurchase } from "../actions";
 
-export default function Page() {
+export default async function NewPurchasePage() {
+  const db = await requireAdmin();
+  const [cards, sets, suppliers] = await Promise.all([listCardOptions(db), listSets(db), listSuppliers(db)]);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   return (
     <>
-      <AdminHeader title="Nova compra" action={<Link href="/admin/compras" className="btn-outline text-sm">Voltar</Link>} />
-      <NextStage title="Nova compra" items={["Cabeçalho (fornecedor, data, desconto, frete, outros custos, forma de pagamento)", "Itens, com criação de anúncio a partir do item", "Pré-visualização do rateio e botão Confirmar compra (função confirm_purchase, já pronta no banco)"]} />
+      <AdminHeader title="Nova compra" desc="Registre o que entrou. O custo total (cartas − desconto + frete + outros) é dividido entre as cópias." action={<Link href="/admin/compras" className="btn-outline text-sm">Voltar</Link>} />
+      <PurchaseForm cards={cards} sets={sets} suppliers={suppliers} today={today} action={createPurchase} />
     </>
   );
 }

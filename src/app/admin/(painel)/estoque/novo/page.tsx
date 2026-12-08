@@ -1,11 +1,24 @@
 import Link from "next/link";
-import { AdminHeader, NextStage } from "@/components/admin/ui";
+import { ActionForm } from "@/components/admin/action-form";
+import { CardFields } from "@/components/admin/card-fields";
+import { AdminHeader } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/admin/auth";
+import { listSets } from "@/lib/admin/lookups";
+import { createCard } from "../actions";
 
-export default function Page() {
+export default async function NewCardPage() {
+  const db = await requireAdmin();
+  const sets = await listSets(db);
   return (
     <>
-      <AdminHeader title="Novo anúncio" action={<Link href="/admin/estoque" className="btn-outline text-sm">Voltar</Link>} />
-      <NextStage title="Novo anúncio" items={["Formulário do anúncio com upload de várias fotos (compressão até ~1600px)", "Preço mínimo e observações internas (ficam em card_private, nunca públicos)", "Publicar, despublicar e destacar"]} />
+      <AdminHeader title="Novo anúncio" desc="O anúncio é a carta à venda. As unidades físicas (com custo) entram pela compra." action={<Link href="/admin/estoque" className="btn-outline text-sm">Voltar</Link>} />
+      {sets.length === 0 && (
+        <p className="mb-6 text-sm text-muted">Dica: cadastre as coleções em <Link href="/admin/cadastros?aba=colecoes" className="text-amber underline">Cadastros → Coleções</Link> para aparecerem aqui.</p>
+      )}
+      <ActionForm action={createCard} submitLabel="Criar anúncio" className="max-w-5xl">
+        <CardFields sets={sets} />
+      </ActionForm>
+      <p className="mt-4 text-xs text-muted">As fotos são adicionadas logo depois de criar o anúncio.</p>
     </>
   );
 }

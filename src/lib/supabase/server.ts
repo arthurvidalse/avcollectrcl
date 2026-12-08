@@ -19,7 +19,10 @@ export async function getPublicClient() {
 
 /** Cliente com a sessão do administrador (cookies). */
 export async function getServerClient() {
-  const cookieStore = await cookies(); // sempre dinâmico, com ou sem Supabase configurado
+  // Sessão do admin: sempre na hora da requisição (o cliente do Supabase usa
+  // Date.now(), que não pode rodar em pré-renderização).
+  await connection();
+  const cookieStore = await cookies();
   if (!isSupabaseConfigured) return null;
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
