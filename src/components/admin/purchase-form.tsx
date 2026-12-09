@@ -6,6 +6,7 @@ import { allocate, fromCents, toCents } from "@/lib/money";
 import { CONDITIONS, LANGUAGES, RARITIES } from "@/lib/types";
 import type { CardOption } from "@/lib/admin/lookups";
 import type { SetOption } from "./card-fields";
+import { SetPicker } from "./set-picker";
 import { field } from "./ui";
 
 type NewCard = { card_name: string; pokemon_name: string; set_id: string; card_number: string; variant: string; rarity: string; language: string; condition: string; sale_price: string };
@@ -146,10 +147,8 @@ export function PurchaseForm({
                   <>
                     <label className="lg:col-span-2"><span className={label}>Nome da carta *</span><input className={field} value={i.card.card_name} onChange={(e) => setCard(i.key, { card_name: e.target.value })} /></label>
                     <label><span className={label}>Pokémon</span><input className={field} value={i.card.pokemon_name} onChange={(e) => setCard(i.key, { pokemon_name: e.target.value })} /></label>
-                    <label><span className={label}>Coleção</span>
-                      <select className={field} value={i.card.set_id} onChange={(e) => setCard(i.key, { set_id: e.target.value })}>
-                        <option value="">—</option>{sets.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}
-                      </select></label>
+                    <div className="lg:col-span-2"><span className={label}>Coleção</span>
+                      <SetPicker sets={sets} compact value={i.card.set_id} onChange={(id) => setCard(i.key, { set_id: id })} /></div>
                     <label><span className={label}>Número *</span><input className={field} value={i.card.card_number} placeholder="238/191" onChange={(e) => setCard(i.key, { card_number: e.target.value })} /></label>
                     <label><span className={label}>Variante</span><input className={field} value={i.card.variant} onChange={(e) => setCard(i.key, { variant: e.target.value })} /></label>
                     <label><span className={label}>Raridade *</span>
