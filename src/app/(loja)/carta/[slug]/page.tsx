@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -71,6 +72,27 @@ async function CardDetail({ params }: { params: Promise<{ slug: string }> }) {
       </div>
     </div>
   );
+}
+
+export async function generateMetadata({ params }: PageProps<"/carta/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const card = await getCardBySlug(slug);
+  if (!card) return { title: "Carta não encontrada" };
+  const name = card.card_name + (card.variant ? ` (${card.variant})` : "");
+  const status = card.public_status === "disponivel" ? "Disponível" : card.public_status === "reservado" ? "Reservada" : "Vendida";
+  const title = `${name} · ${formatBRL(card.sale_price)}`;
+  const description = [
+    [card.set_name, card.card_number].filter(Boolean).join(" · "),
+    `${card.condition} (${CONDITION_INFO[card.condition].label}) · ${LANGUAGE_LABEL[card.language]}`,
+    `${status}. Foto real da carta.`,
+  ].join(" — ");
+  return {
+    title,
+    description,
+    alternates: { canonical: `/carta/${card.slug}` },
+    openGraph: { title, description, url: `/carta/${card.slug}`, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+  };
 }
 
 export default function CardPage({ params }: PageProps<"/carta/[slug]">) {
