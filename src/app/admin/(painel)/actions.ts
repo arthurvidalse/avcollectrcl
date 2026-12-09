@@ -57,6 +57,49 @@ export async function createRegistry(formData: FormData) {
   redirect(back);
 }
 
+const REGISTRY = {
+  fornecedores: { table: "suppliers", schema: supplierSchema, what: "compras ou unidades de estoque" },
+  clientes: { table: "customers", schema: customerSchema, what: "vendas ou reservas" },
+  colecoes: { table: "sets", schema: setSchema, what: "cartas cadastradas" },
+} as const;
+
+function registryOf(formData: FormData) {
+  const kind = String(formData.get("kind")) as keyof typeof REGISTRY;
+  const reg = REGISTRY[kind] ?? REGISTRY.fornecedores;
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  return { kind: kind in REGISTRY ? kind : "fornecedores", reg, id: id.success ? id.data : null };
+}
+
+export async function updateRegistry(formData: FormData) {
+  const { kind, reg, id } = registryOf(formData);
+  const back = `/admin/cadastros?aba=${kind}`;
+  if (!id) fail(back, "Registro inválido.");
+  const db = await requireAdmin();
+  const parsed = reg.schema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) fail(`${back}&editar=${id}`, zodMessage(parsed.error));
+  const { error } = await db.from(reg.table).update(parsed.data).eq("id", id);
+  if (error) fail(`${back}&editar=${id}`, error.code === "23505" ? "Já existe um registro com esse código." : error.message);
+  revalidatePath("/admin", "layout");
+  redirect(back);
+}
+
+/** Exclui só o que não está em uso: as chaves estrangeiras (on delete restrict) barram o resto. */
+export async function deleteRegistry(formData: FormData) {
+  const { kind, reg, id } = registryOf(formData);
+  const back = `/admin/cadastros?aba=${kind}`;
+  if (!id) fail(back, "Registro inválido.");
+  const db = await requireAdmin();
+  const { error, count } = await db.from(reg.table).delete({ count: "exact" }).eq("id", id);
+  if (error) {
+    fail(`${back}&editar=${id}`, error.code === "23503"
+      ? `Não dá para excluir: este cadastro está ligado a ${reg.what}. O histórico precisa dele; edite os dados em vez de excluir.`
+      : error.message);
+  }
+  if (!count) fail(back, "Registro não encontrado.");
+  revalidatePath("/admin", "layout");
+  redirect(back);
+}
+
 /* ---------- Configurações ---------- */
 
 const settingsSchema = z.object({
