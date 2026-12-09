@@ -5,7 +5,7 @@ import type { SetOption } from "@/components/admin/card-fields";
 type Db = Awaited<ReturnType<typeof requireAdmin>>;
 
 export async function listSets(db: Db): Promise<SetOption[]> {
-  const { data } = await db.from("sets").select("id, code, name").order("release_date", { ascending: false, nullsFirst: false });
+  const { data } = await db.from("sets").select("id, code, name, series, release_date").order("release_date", { ascending: false, nullsFirst: false }).order("name");
   return (data ?? []) as SetOption[];
 }
 

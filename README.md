@@ -22,13 +22,15 @@ src/lib/               acesso a dados, formatação (R$, datas), tipos
 - O público (chave anônima) só lê as views `public_catalog`, `public_sets` e `public_store_settings`. Custo, preço mínimo, fornecedor e lucro nunca saem do painel.
 - Livro caixa (`financial_transactions`) nunca apaga; `audit_log` registra toda alteração.
 
+Para apagar dados de teste antes de começar a operar: `supabase/scripts/limpar_dados_de_teste.sql` (definitivo, rodar uma vez só).
+
 Rodar os testes do banco (precisa de Postgres 15+ local): `npm run test:db`.
 
 ## Como colocar no ar (passo a passo)
 
 ### 1. Supabase (banco de dados)
 1. Crie uma conta em supabase.com e clique em **New project**. Região: **South America (São Paulo)**. Guarde a senha do banco num lugar seguro.
-2. No menu lateral, abra **SQL Editor** → **New query**. Abra cada arquivo de `supabase/migrations/` **em ordem** (0100, 0200, 0300), cole o conteúdo e clique em **Run**. Cada um deve terminar com "Success".
+2. No menu lateral, abra **SQL Editor** → **New query**. Abra cada arquivo de `supabase/migrations/` **em ordem** (pelo nome), cole o conteúdo e clique em **Run**. Cada um deve terminar com "Success". Quando um arquivo novo aparecer nessa pasta, rode só o novo.
 3. Crie seu usuário admin: **Authentication** → **Users** → **Add user** → **Create new user**, com seu e-mail e uma senha forte (marque "Auto Confirm User").
 4. Volte ao **SQL Editor** e rode (trocando o e-mail):
    ```sql

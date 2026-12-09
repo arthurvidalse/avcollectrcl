@@ -1,7 +1,8 @@
 import { CONDITIONS, CONDITION_INFO, LANGUAGES, LANGUAGE_LABEL, RARITIES } from "@/lib/types";
+import { SetPicker } from "./set-picker";
 import { field } from "./ui";
 
-export type SetOption = { id: string; code: string; name: string };
+export type SetOption = { id: string; code: string; name: string; series?: string | null; release_date?: string | null };
 export type CardDefaults = Partial<{
   card_name: string; pokemon_name: string | null; set_id: string | null; card_number: string; variant: string;
   rarity: string; language: string; condition: string; sale_price: string | number; min_acceptable_price: string | number | null;
@@ -18,11 +19,8 @@ export function CardFields({ sets, d = {}, compact = false }: { sets: SetOption[
         <input name="card_name" required defaultValue={d.card_name} placeholder="ex.: Pikachu ex" className={field} /></label>
       <label><span className={label}>Pokémon</span>
         <input name="pokemon_name" defaultValue={d.pokemon_name ?? ""} placeholder="ex.: Pikachu" className={field} /></label>
-      <label><span className={label}>Coleção</span>
-        <select name="set_id" defaultValue={d.set_id ?? ""} className={field}>
-          <option value="">— sem coleção —</option>
-          {sets.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
-        </select></label>
+      <div><span className={label}>Coleção</span>
+        <SetPicker sets={sets} name="set_id" defaultValue={d.set_id} /></div>
       <label><span className={label}>Número *</span>
         <input name="card_number" required defaultValue={d.card_number} placeholder="238/191" className={field} /></label>
       <label><span className={label}>Variante</span>
