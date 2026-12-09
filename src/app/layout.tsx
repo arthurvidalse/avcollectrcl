@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteUrl } from "@/lib/og/site-url";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 
@@ -19,7 +20,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
+  openGraph: { type: "website", locale: "pt_BR", siteName: "AV Collectr" },
+  twitter: { card: "summary_large_image" },
   title: {
     default: "AV Collectr · Cartas avulsas de Pokémon TCG",
     template: "%s · AV Collectr",

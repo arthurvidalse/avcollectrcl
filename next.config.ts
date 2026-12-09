@@ -5,6 +5,12 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.N
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Fontes das imagens de prévia (lidas do disco em tempo de execução).
+  outputFileTracingIncludes: {
+    "/opengraph-image": ["./src/lib/og/fonts/*.ttf"],
+    "/carta/[slug]/opengraph-image": ["./src/lib/og/fonts/*.ttf"],
+    "/carta/[slug]/opengraph-image-*": ["./src/lib/og/fonts/*.ttf"],
+  },
   images: {
     remotePatterns: [
       supabaseUrl
