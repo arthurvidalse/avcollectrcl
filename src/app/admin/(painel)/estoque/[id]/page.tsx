@@ -7,12 +7,14 @@ import { AdminHeader, Table, Td, field } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listCustomers, listSets } from "@/lib/admin/lookups";
 import { formatBRL, formatDate } from "@/lib/format";
-import { releaseUnit, reserveUnit, updateCard } from "../actions";
+import { addOwnedStockToCard, releaseUnit, reserveUnit, updateCard } from "../actions";
+import { OwnedStockFields } from "@/components/admin/owned-stock-fields";
+import { todayBR } from "@/lib/admin/reports";
 
 type Unit = {
   id: string; acquired_at: string; unit_cost: string; status: string; reserved_until: string | null; notes: string | null;
   suppliers: { name: string } | null; customers: { name: string } | null;
-  purchase_items: { purchase_id: string } | null;
+  purchase_items: { purchase_id: string; purchases: { kind: string } | null } | null;
 };
 
 const STATUS: Record<string, string> = { disponivel: "text-ok", reservado: "text-amber", vendido: "text-sold", baixado: "text-vermilion" };
@@ -26,7 +28,7 @@ export default async function CardAdminPage({ params, searchParams }: PageProps<
     db.from("card_private").select("*").eq("card_id", id).maybeSingle(),
     db.from("card_photos").select("id, storage_path, position").eq("card_id", id).order("position").order("created_at"),
     db.from("inventory_units")
-      .select("id, acquired_at, unit_cost, status, reserved_until, notes, suppliers(name), customers:reserved_for_customer_id(name), purchase_items(purchase_id)")
+      .select("id, acquired_at, unit_cost, status, reserved_until, notes, suppliers(name), customers:reserved_for_customer_id(name), purchase_items(purchase_id, purchases(kind))")
       .eq("card_id", id).order("acquired_at", { ascending: false }),
     listSets(db),
     listCustomers(db),
@@ -47,7 +49,12 @@ export default async function CardAdminPage({ params, searchParams }: PageProps<
           </div>
         }
       />
-      {sp.novo && <p className="mb-6 rounded-md border border-ok/50 bg-ok/10 p-3 text-sm text-ok">Anúncio criado. Agora adicione as fotos e registre a compra para ele ganhar unidades.</p>}
+      {sp.novo && (
+        <p className="mb-6 rounded-md border border-ok/50 bg-ok/10 p-3 text-sm text-ok">
+          {sp.estoque ? `Anúncio criado com ${sp.estoque} ${sp.estoque === "1" ? "unidade" : "unidades"} no estoque. Agora adicione as fotos.` : "Anúncio criado. Agora adicione as fotos e coloque unidades no estoque (abaixo, se a carta já é sua, ou registrando uma compra)."}
+        </p>
+      )}
+      {!sp.novo && sp.estoque && <p className="mb-6 rounded-md border border-ok/50 bg-ok/10 p-3 text-sm text-ok">{sp.estoque} {sp.estoque === "1" ? "unidade adicionada" : "unidades adicionadas"} ao estoque.</p>}
       {sp.salvo && <p className="mb-6 rounded-md border border-ok/50 bg-ok/10 p-3 text-sm text-ok">Alterações salvas.</p>}
       {card.is_published && available === 0 && (
         <p className="mb-6 rounded-md border border-amber/40 bg-amber/10 p-3 text-sm text-amber">Publicado, mas sem unidade disponível: a loja não mostra como à venda até entrar estoque.</p>
@@ -61,14 +68,14 @@ export default async function CardAdminPage({ params, searchParams }: PageProps<
       <section className="mb-10">
         <h2 className="mb-4 font-display text-xl font-bold">Unidades físicas</h2>
         {list.length === 0 ? (
-          <p className="text-sm text-muted">Nenhuma unidade ainda. <Link href="/admin/compras/nova" className="text-amber underline">Registrar compra</Link></p>
+          <p className="text-sm text-muted">Nenhuma unidade ainda. Use o quadro abaixo se a carta já é sua, ou <Link href="/admin/compras/nova" className="text-amber underline">registre uma compra</Link>.</p>
         ) : (
           <Table head={["Entrada", "Origem", "Custo", "Status", "Ação"]}>
             {list.map((u) => (
               <tr key={u.id}>
                 <Td className="font-mono">{formatDate(u.acquired_at)}</Td>
                 <Td>
-                  {u.purchase_items ? <Link href={`/admin/compras/${u.purchase_items.purchase_id}`} className="hover:text-amber">{u.suppliers?.name ?? "compra"}</Link> : "—"}
+                  {u.purchase_items ? <Link href={`/admin/compras/${u.purchase_items.purchase_id}`} className="hover:text-amber">{u.suppliers?.name ?? (u.purchase_items.purchases?.kind === "estoque_inicial" ? "meu binder" : "compra")}</Link> : "—"}
                 </Td>
                 <Td className="font-mono">{formatBRL(u.unit_cost)}</Td>
                 <Td className={`text-xs font-semibold ${STATUS[u.status]}`}>
@@ -98,7 +105,14 @@ export default async function CardAdminPage({ params, searchParams }: PageProps<
             ))}
           </Table>
         )}
-        <p className="mt-2 text-xs text-muted">O custo de cada unidade é definido na confirmação da compra e não pode ser alterado.</p>
+        <p className="mt-2 text-xs text-muted">O custo de cada unidade é definido quando ela entra no estoque e não pode ser alterado (para mudar, cancele o estoque inicial em Compras).</p>
+        <details className="mt-5">
+          <summary className="cursor-pointer text-sm font-semibold text-amber">+ Adicionar unidades que já tenho</summary>
+          <ActionForm action={addOwnedStockToCard} submitLabel="Adicionar ao estoque" pendingLabel="Adicionando…" className="mt-3 max-w-3xl">
+            <input type="hidden" name="card_id" value={id} />
+            <OwnedStockFields today={todayBR()} title={false} />
+          </ActionForm>
+        </details>
       </section>
 
       <section>
