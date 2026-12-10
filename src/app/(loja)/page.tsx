@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BinderPage } from "@/components/store/binder";
+import { BulkLookup } from "@/components/store/bulk-lookup";
+import { Bolt, LogoHero } from "@/components/store/logo-hero";
 import { ConditionBadge } from "@/components/store/badges";
 import { CardTile, EmptyCard } from "@/components/store/card-tile";
 import { ArrowIcon, Spark, WhatsAppIcon } from "@/components/store/icons";
@@ -64,14 +65,6 @@ function SectionHead({ index, title, kicker, action }: { index: string; title: s
 
 /* ---------- Hero ---------- */
 
-async function HeroBinder() {
-  const featured = await listCatalog({ featured: true, limit: 9 });
-  const fill = featured.length < 9 ? await listCatalog({ limit: 9 }) : [];
-  const seen = new Set(featured.map((c) => c.id));
-  const cards = [...featured, ...fill.filter((c) => !seen.has(c.id) && c.public_status === "disponivel")].slice(0, 9);
-  return <BinderPage cards={cards} />;
-}
-
 async function HeroWhatsApp({ variant }: { variant: "primary" | "outline" }) {
   const s = await getStoreSettings();
   return <WhatsAppButton number={s.whatsapp_number} variant={variant} />;
@@ -94,8 +87,11 @@ function WhatsAppButton({ number, variant, message, label = "Falar no WhatsApp" 
 function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-line/60">
-      <div className="dot-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_75%)]" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-12 lg:grid-cols-[1.08fr_1fr] lg:gap-10 lg:px-8 lg:pb-28 lg:pt-20">
+      {/* Fundo: azul da noite + raios e retícula da logo, sem cor chapada */}
+      <div className="absolute inset-0 bg-[radial-gradient(900px_520px_at_78%_42%,rgb(255_122_26/0.22),transparent_65%),radial-gradient(700px_500px_at_10%_0%,rgb(47_107_255/0.25),transparent_60%)]" aria-hidden />
+      <div className="sunburst absolute inset-0 [--bx:76%] [--by:45%] [--ray:0.07] [mask-image:radial-gradient(ellipse_at_76%_45%,black_10%,transparent_70%)]" aria-hidden />
+      <div className="halftone absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_90%_90%,black,transparent_55%)]" aria-hidden />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 pb-20 pt-10 lg:grid-cols-[1.08fr_1fr] lg:gap-10 lg:px-8 lg:pb-28 lg:pt-20">
         <div className="order-2 lg:order-1">
           <p className="tag-mono mb-7 inline-flex items-center gap-2 rounded-[3px] border border-line bg-surface/70 px-2.5 py-1.5 text-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-ok" />
@@ -105,11 +101,11 @@ function Hero() {
             Cartas avulsas com{" "}
             <span className="relative whitespace-nowrap">
               <span className="relative z-10">condição</span>
-              <svg className="absolute -bottom-1 left-0 z-0 h-[0.38em] w-full text-amber" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden>
+              <svg className="absolute -bottom-1 left-0 z-0 h-[0.38em] w-full text-flame" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden>
                 <path d="M2 14 C 40 4, 90 18, 198 7" stroke="currentColor" strokeWidth="7" fill="none" strokeLinecap="round" />
               </svg>
             </span>{" "}
-            de verdade<span className="text-vermilion">.</span>
+            de verdade<span className="text-sun">.</span>
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">
             Cada anúncio mostra a foto da carta que vai para a sua mão, com a condição avaliada sem maquiagem. Escolheu?
@@ -137,9 +133,7 @@ function Hero() {
           </dl>
         </div>
         <div className="order-1 lg:order-2">
-          <Suspense fallback={<BinderPage cards={[]} />}>
-            <HeroBinder />
-          </Suspense>
+          <LogoHero />
         </div>
       </div>
     </section>
@@ -156,7 +150,7 @@ function TrustStrip() {
         {items.map((t, i) => (
           <span key={i} className="tag-mono flex items-center gap-8 text-muted">
             {t}
-            <Spark className="h-2.5 w-2.5 text-amber" />
+            <Spark className={`h-2.5 w-2.5 ${["text-sun", "text-flame", "text-azure", "text-holo-1"][i % 4]}`} />
           </span>
         ))}
       </div>
@@ -226,6 +220,41 @@ async function RecentGrid() {
         <CardTile key={c.id} card={c} />
       ))}
     </div>
+  );
+}
+
+/* ---------- Consulta de bulk ---------- */
+
+async function BulkLookupLive() {
+  const s = await getStoreSettings();
+  return <BulkLookup number={s.whatsapp_number} />;
+}
+
+function BulkSection() {
+  return (
+    <section className="mx-auto max-w-7xl px-5 pt-20 lg:px-8">
+      <div className="panel-burst relative overflow-hidden rounded-2xl border-2 border-[#0b0e1c] shadow-[10px_10px_0_0_var(--color-azure)]">
+        <div className="sunburst absolute inset-0 [--bx:12%] [--by:20%] [--ray:0.22]" aria-hidden />
+        <div className="halftone absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" aria-hidden />
+        <div className="relative grid items-center gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[1fr_1.05fr]">
+          <div className="text-paper-ink">
+            <p className="tag-mono mb-4 inline-flex items-center gap-2 rounded-[3px] bg-[#0b0e1c] px-2.5 py-1.5 text-sun">
+              <Bolt className="h-3.5 w-3.5 text-sun" /> bulk · comuns · reverse · foil
+            </p>
+            <h2 className="font-display text-4xl font-extrabold leading-[1.02] sm:text-5xl">
+              Completando uma coleção? Pergunta que eu procuro.
+            </h2>
+            <p className="mt-5 max-w-lg text-lg font-medium leading-relaxed text-paper-ink/85">
+              Nem toda carta está no catálogo: tenho uma pilha de comuns, incomuns, reverse foil e foil de várias coleções.
+              Diga a coleção e o que falta, que eu confiro e te respondo no WhatsApp.
+            </p>
+          </div>
+          <Suspense fallback={<BulkLookup number={DEFAULT_SETTINGS.whatsapp_number} />}>
+            <BulkLookupLive />
+          </Suspense>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -424,6 +453,7 @@ export default function HomePage() {
           <RecentGrid />
         </Suspense>
       </section>
+      <BulkSection />
       <BrowseBy />
       <HowToBuy />
       <ConditionGuide />
