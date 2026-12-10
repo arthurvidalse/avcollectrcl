@@ -191,6 +191,30 @@ begin
   raise notice 'OK cancelamento de compra';
 end $$;
 
+\echo '== 9b. Venda de bulk: sem cadastro de carta, entra no caixa e no lucro; cancelamento estorna'
+do $$
+declare s public.sales; cap0 numeric; cap1 numeric; lucro0 numeric; lucro1 numeric;
+begin
+  cap0 := (public.admin_dashboard_metrics() ->> 'capital_disponivel')::numeric;
+  lucro0 := (public.admin_dashboard_metrics() ->> 'lucro_vendas_mes')::numeric;
+  s := public.register_bulk_sale(public.today_br(), '100 comuns e incomuns', 100, 50,
+         p_payment_fees => 2, p_bulk_cost => 10);
+  if s.status <> 'confirmada' or s.kind <> 'bulk' or s.net_received <> 48 then raise exception 'bulk %', s; end if;
+  cap1 := (public.admin_dashboard_metrics() ->> 'capital_disponivel')::numeric;
+  lucro1 := (public.admin_dashboard_metrics() ->> 'lucro_vendas_mes')::numeric;
+  if cap1 - cap0 <> 48 then raise exception 'caixa bulk %', cap1 - cap0; end if;
+  if lucro1 - lucro0 <> 38 then raise exception 'lucro bulk %', lucro1 - lucro0; end if;
+  begin perform public.register_bulk_sale(public.today_br(), 'x', 0, 10); raise exception 'DEVERIA';
+  exception when others then if sqlerrm like 'DEVERIA%' then raise; end if; raise notice 'OK quantidade obrigatória'; end;
+  begin insert into public.sales (kind, bulk_description, bulk_quantity) values ('bulk', 'x', 1);
+    perform public.confirm_sale((select id from public.sales where kind = 'bulk' and status = 'rascunho'));
+    raise exception 'DEVERIA';
+  exception when others then if sqlerrm like 'DEVERIA%' then raise; end if; raise notice 'OK bulk não passa pela confirm_sale'; end;
+  perform public.cancel_sale(s.id, 'teste');
+  if (public.admin_dashboard_metrics() ->> 'capital_disponivel')::numeric <> cap0 then raise exception 'estorno bulk'; end if;
+  raise notice 'OK venda de bulk';
+end $$;
+
 \echo '== 10. Auditoria registrou'
 do $$ begin
   if (select count(*) from public.audit_log) < 20 then raise exception 'audit_log vazio'; end if;

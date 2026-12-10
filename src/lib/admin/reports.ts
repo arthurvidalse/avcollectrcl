@@ -99,6 +99,7 @@ type StockRow = {
   purchase_items: { purchase_id: string } | null;
   cards: CardRef;
 };
+type BulkRow = { id: string; sale_date: string; gross_amount: string | number; discount: string | number; net_received: string | number; bulk_cost: string | number; bulk_quantity: number };
 type PurchaseRow = { id: string; purchase_date: string; total_invested: string | number };
 type TxRow = { transaction_date: string; settled_at: string | null; direction: "entrada" | "saida"; amount: string | number };
 
@@ -134,7 +135,7 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.p
 
 export async function buildReport(db: Db, period: Period): Promise<Report> {
   const card = "cards(id, card_name, card_number, variant, language, condition, rarity, sale_price, sets(code, name))";
-  const [sold, stock, purchases, txs] = await Promise.all([
+  const [sold, stock, purchases, txs, bulk] = await Promise.all([
     fetchAll<SoldRow>(() =>
       db.from("sale_items")
         .select(`unit_price, cost_snapshot, allocated_discount, profit, sales!inner(id, sale_date, status),
@@ -150,10 +151,15 @@ export async function buildReport(db: Db, period: Period): Promise<Report> {
         .eq("status", "confirmada").eq("kind", "compra").gte("purchase_date", period.from).lte("purchase_date", period.to).order("id")),
     fetchAll<TxRow>(() =>
       db.from("financial_transactions").select("transaction_date, settled_at, direction, amount").eq("status", "realizado").order("id")),
+    // Vendas de bulk (sem cadastro de carta). Se a migration ainda não rodou, a coluna não existe: ignora.
+    fetchAll<BulkRow>(() =>
+      db.from("sales").select("id, sale_date, gross_amount, discount, net_received, bulk_cost, bulk_quantity")
+        .eq("kind", "bulk").eq("status", "confirmada").gte("sale_date", period.from).lte("sale_date", period.to).order("id"))
+      .catch(() => [] as BulkRow[]),
   ]);
 
   const today = todayBR();
-  const firstActivity = [...sold.map((s) => s.sales.sale_date), ...purchases.map((p) => p.purchase_date)].sort()[0];
+  const firstActivity = [...sold.map((s) => s.sales.sale_date), ...bulk.map((b) => b.sale_date), ...purchases.map((p) => p.purchase_date)].sort()[0];
   const monthsFrom = period.key === "tudo" ? (firstActivity ?? today) : period.from;
   const months = new Map<string, MonthRow>(
     monthsBetween(monthsFrom, period.to).map((k) => [k, { month: k, revenue: 0, profit: 0, purchases: 0, sales: 0, units: 0, capital: 0 }]),
@@ -195,6 +201,28 @@ export async function buildReport(db: Db, period: Period): Promise<Report> {
       byPurchase.set(pur.id, g);
     }
   }
+  // Bulk: conta como venda, com custo estimado informado na hora (padrão 0).
+  let bulkUnits = 0;
+  for (const b of bulk) {
+    const rev = toCents(String(b.gross_amount)) - toCents(String(b.discount));
+    const c = toCents(String(b.bulk_cost));
+    const p = toCents(String(b.net_received)) - c;
+    revenue += rev; cost += c; profit += p; bulkUnits += b.bulk_quantity;
+    salesSeen.add(b.id);
+    const mk = b.sale_date.slice(0, 7);
+    const m = months.get(mk);
+    if (m) {
+      m.revenue += rev; m.profit += p; m.units += b.bulk_quantity;
+      const set = salesByMonth.get(mk) ?? new Set();
+      set.add(b.id); salesByMonth.set(mk, set);
+    }
+    for (const map of [byCard, byRarity, bySet, bySupplier]) {
+      const label = map === byCard ? "Bulk (cartas sem cadastro)" : "Bulk";
+      const g = map.get("bulk") ?? { key: "bulk", label, units: 0, revenue: 0, cost: 0, profit: 0 };
+      g.units += b.bulk_quantity; g.revenue += rev; g.cost += c; g.profit += p;
+      map.set("bulk", g);
+    }
+  }
   for (const [k, s] of salesByMonth) months.get(k)!.sales = s.size;
 
   let purchasesTotal = 0;
@@ -231,7 +259,7 @@ export async function buildReport(db: Db, period: Period): Promise<Report> {
   return {
     period,
     totals: {
-      revenue, profit, cost, units: sold.length, sales: salesSeen.size, purchases: purchasesTotal,
+      revenue, profit, cost, units: sold.length + bulkUnits, sales: salesSeen.size, purchases: purchasesTotal,
       avgTicket: salesSeen.size ? Math.round(revenue / salesSeen.size) : null,
       avgMargin: revenue > 0 ? profit / revenue : null,
     },
