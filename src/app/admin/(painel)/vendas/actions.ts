@@ -100,3 +100,51 @@ export async function deleteDraftSale(fd: FormData) {
   revalidatePath("/admin", "layout");
   redirect("/admin/vendas");
 }
+
+/* ---------- Venda de bulk (sem cadastro de carta) ---------- */
+
+const brl = (msg: string) =>
+  z.string().optional().transform((v, ctx) => {
+    if (!v) return 0;
+    const n = Number(v.replace(",", "."));
+    if (!Number.isFinite(n) || n < 0) { ctx.addIssue({ code: "custom", message: msg }); return 0; }
+    return Math.round(n * 100) / 100;
+  });
+
+const bulkSchema = z.object({
+  sale_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data"),
+  description: z.string().trim().min(1, "Descreva o que foi vendido").max(300),
+  quantity: z.coerce.number({ message: "Quantidade inválida" }).int("Quantidade deve ser inteira").min(1, "Informe quantas cartas foram vendidas").max(100000),
+  amount: brl("Valor inválido").refine((v) => v > 0, "Informe o valor da venda"),
+  customer_id: z.string().optional(),
+  channel: z.enum(["whatsapp", "presencial", "instagram", "outro"]),
+  payment_method: z.enum(["pix", "dinheiro", "cartao", "transferencia", "troca", "outro"]),
+  payment_status: z.enum(["recebido", "pendente"]),
+  payment_fees: brl("Taxa inválida"),
+  shipping_charged: brl("Frete cobrado inválido"),
+  shipping_cost: brl("Frete pago inválido"),
+  other_costs: brl("Outros custos inválidos"),
+  bulk_cost: brl("Custo inválido"),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export async function registerBulkSale(fd: FormData) {
+  const db = await requireAdmin();
+  const parsed = bulkSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: parsed.error.issues.map((i) => i.message).join(" · ") };
+  const b = parsed.data;
+  const customer = z.string().uuid().safeParse(b.customer_id);
+  const { data, error } = await db.rpc("register_bulk_sale", {
+    p_sale_date: b.sale_date, p_description: b.description, p_quantity: b.quantity, p_amount: b.amount,
+    p_payment_method: b.payment_method, p_channel: b.channel, p_customer_id: customer.success ? customer.data : null,
+    p_payment_status: b.payment_status, p_payment_fees: b.payment_fees, p_shipping_charged: b.shipping_charged,
+    p_shipping_cost: b.shipping_cost, p_other_costs: b.other_costs, p_bulk_cost: b.bulk_cost, p_notes: b.notes || null,
+  });
+  if (error) {
+    return { error: error.message.includes("register_bulk_sale")
+      ? "O banco ainda não tem a função de venda de bulk. Rode o SQL da migration 20261210000100_bulk_sales.sql no Supabase."
+      : error.message };
+  }
+  revalidatePath("/", "layout");
+  redirect(`/admin/vendas/${(data as { id: string }).id}`);
+}
